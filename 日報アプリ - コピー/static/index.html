@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>倉庫日報・請求MVP</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Warehouse Billing Operations</p>
+        <h1>倉庫日報・請求MVP</h1>
+      </div>
+      <div class="role">
+        <label for="actor">操作ユーザー</label>
+        <select id="actor">
+          <option value="admin">admin</option>
+          <option value="manager" selected>manager</option>
+          <option value="operator">operator</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <nav class="tabs" aria-label="画面切替">
+        <button class="active" data-tab="dashboard">ダッシュボード</button>
+        <button data-tab="masters">荷主・単価</button>
+        <button data-tab="imports">WMS取込</button>
+        <button data-tab="reports">日報</button>
+        <button data-tab="invoices">請求</button>
+        <button data-tab="errors">エラー・監査</button>
+      </nav>
+
+      <section id="dashboard" class="view active">
+        <div class="metrics">
+          <article>
+            <span>取込ファイル</span>
+            <strong id="metric-imports">0</strong>
+          </article>
+          <article>
+            <span>未締め日報</span>
+            <strong id="metric-open-reports">0</strong>
+          </article>
+          <article>
+            <span>エラー行</span>
+            <strong id="metric-errors">0</strong>
+          </article>
+          <article>
+            <span>当月請求見込</span>
+            <strong id="metric-invoice-total">0</strong>
+          </article>
+        </div>
+        <div class="split">
+          <section>
+            <div class="section-title">
+              <h2>直近日報</h2>
+              <button id="generateReportsTop">日報生成</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>日付</th>
+                    <th>荷主</th>
+                    <th>出荷</th>
+                    <th>入荷</th>
+                    <th>ピック</th>
+                    <th>状態</th>
+                  </tr>
+                </thead>
+                <tbody id="recentReports"></tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <div class="section-title">
+              <h2>月次請求</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>月</th>
+                    <th>荷主</th>
+                    <th>金額</th>
+                    <th>状態</th>
+                  </tr>
+                </thead>
+                <tbody id="recentInvoices"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="masters" class="view">
+        <div class="split">
+          <section>
+            <div class="section-title">
+              <h2>荷主管理</h2>
+            </div>
+            <form id="clientForm" class="form-grid">
+              <input name="code" placeholder="荷主コード" required />
+              <input name="name" placeholder="荷主名" required />
+              <input name="valid_from" type="date" value="2026-01-01" />
+              <button>登録</button>
+            </form>
+            <div id="clientList" class="list"></div>
+          </section>
+          <section>
+            <div class="section-title">
+              <h2>単価・請求ルール</h2>
+            </div>
+            <form id="ruleForm" class="form-grid">
+              <select name="client_id" required></select>
+              <select name="operation">
+                <option value="shipment">出荷</option>
+                <option value="receipt">入荷</option>
+                <option value="picking">ピッキング</option>
+                <option value="packing">梱包</option>
+                <option value="base">基本料金</option>
+              </select>
+              <input name="rule_name" placeholder="ルール名" required />
+              <input name="unit_price" type="number" min="0" step="1" placeholder="単価" />
+              <input name="fixed_amount" type="number" min="0" step="1" placeholder="固定額" />
+              <input name="min_amount" type="number" min="0" step="1" placeholder="最低請求額" />
+              <input name="valid_from" type="date" value="2026-01-01" />
+              <button>追加</button>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>荷主</th>
+                    <th>工程</th>
+                    <th>ルール</th>
+                    <th>単価</th>
+                    <th>固定</th>
+                  </tr>
+                </thead>
+                <tbody id="ruleRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="imports" class="view">
+        <div class="section-title">
+          <h2>WMS取込</h2>
+          <a class="button ghost" href="/wms_sample.csv" download>サンプルCSV</a>
+        </div>
+        <div class="upload">
+          <input id="wmsFile" type="file" accept=".csv,.xlsx" />
+          <button id="uploadButton">取込</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>ファイル</th>
+                <th>行数</th>
+                <th>エラー</th>
+                <th>状態</th>
+                <th>取込日時</th>
+              </tr>
+            </thead>
+            <tbody id="importRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="reports" class="view">
+        <div class="section-title">
+          <h2>日報一覧</h2>
+          <div class="inline-actions">
+            <input id="reportStart" type="date" />
+            <input id="reportEnd" type="date" />
+            <button id="generateReports">日報生成</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>荷主</th>
+                <th>出荷</th>
+                <th>入荷</th>
+                <th>ピック</th>
+                <th>梱包</th>
+                <th>数量</th>
+                <th>状態</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="reportRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="invoices" class="view">
+        <div class="section-title">
+          <h2>請求生成</h2>
+        </div>
+        <form id="invoiceForm" class="form-grid narrow">
+          <select name="client_id" required></select>
+          <input name="period" type="month" required />
+          <button>請求作成</button>
+        </form>
+        <div class="split">
+          <section>
+            <div class="section-title">
+              <h2>請求一覧</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>月</th>
+                    <th>荷主</th>
+                    <th>金額</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="invoiceRows"></tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <div class="section-title">
+              <h2>請求明細</h2>
+            </div>
+            <div id="invoiceDetail" class="detail empty">請求を選択してください</div>
+          </section>
+        </div>
+      </section>
+
+      <section id="errors" class="view">
+        <div class="split">
+          <section>
+            <div class="section-title">
+              <h2>取込エラー</h2>
+            </div>
+            <div id="errorList" class="list"></div>
+          </section>
+          <section>
+            <div class="section-title">
+              <h2>監査ログ</h2>
+            </div>
+            <div id="auditList" class="list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" aria-live="polite"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

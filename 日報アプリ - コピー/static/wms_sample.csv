@@ -1,0 +1,6 @@
+client_code,client_name,work_date,slip_no,sku,quantity,operation
+ACME,ACME商事,2026-06-01,S-1001,SKU-001,10,shipment
+ACME,ACME商事,2026-06-01,R-1002,SKU-002,6,receipt
+ACME,ACME商事,2026-06-01,P-1003,SKU-001,12,picking
+ACME,ACME商事,2026-06-02,S-1004,SKU-003,4,shipment
+ACME,ACME商事,2026-06-02,B-1005,SKU-003,4,packing
